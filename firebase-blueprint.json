@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores worker safety statistics and profile info",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "safetyScore": { "type": "integer", "description": "Increases for consecutive safe days" },
+        "totalSafeDays": { "type": "integer" },
+        "lastSafeDay": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "safetyScore"]
+    },
+    "Incident": {
+      "title": "Incident Log",
+      "description": "Reports of near misses or accidents",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "taskType": { "type": "string" },
+        "description": { "type": "string" },
+        "severity": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "taskType", "description", "timestamp"]
+    },
+    "SafetyConcern": {
+      "title": "Safety Concern",
+      "description": "General worker feedback on site safety conditions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "description": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "description", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Public and private user profile data"
+    },
+    "/incidents/{incidentId}": {
+      "schema": "Incident",
+      "description": "Global incident log for site audit"
+    },
+    "/concerns/{concernId}": {
+      "schema": "SafetyConcern",
+      "description": "Global log for general safety suggestions and concerns"
+    }
+  }
+}

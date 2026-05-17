@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'safetyScore']) &&
+             data.keys().size() <= 5 &&
+             data.uid == request.auth.uid &&
+             data.safetyScore is int &&
+             data.safetyScore >= 0;
+    }
+
+    function isValidIncident(data) {
+      return data.keys().hasAll(['reporterId', 'taskType', 'description', 'timestamp', 'severity']) &&
+             data.keys().size() <= 8 &&
+             data.reporterId == request.auth.uid &&
+             data.taskType is string && data.taskType.size() <= 100 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.severity in ['Low', 'Medium', 'High'] &&
+             data.timestamp == request.time &&
+             (!data.keys().hasAny(['imageUrl']) || (data.imageUrl is string && data.imageUrl.size() <= 800000)) &&
+             (!data.keys().hasAny(['reporterName']) || (data.reporterName is string && data.reporterName.size() <= 100));
+    }
+
+    function isValidConcern(data) {
+      return data.keys().hasAll(['reporterId', 'description', 'timestamp']) &&
+             data.keys().size() == 3 &&
+             data.reporterId == request.auth.uid &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.timestamp == request.time;
+    }
+
+    // --- Collection Routes ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn(); // Allow profile lookup for scoreboards
+      allow create, update: if isOwner(userId) && isValidUserProfile(incoming());
+      
+      // Tiered Identity Logic: Users can't reset their own safety score arbitrarily?
+      // For this demo, we'll allow it for client-side state management, but in production, 
+      // this would be gated or calculated server-side.
+    }
+
+    match /incidents/{incidentId} {
+      allow read: if isSignedIn(); // Site supervisors and workers can see logs
+      allow create: if isSignedIn() && isValidId(incidentId) && isValidIncident(incoming());
+      allow update, delete: if false; // Incidents are immutable once logged for audit integrity
+    }
+
+    match /concerns/{concernId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(concernId) && isValidConcern(incoming());
+      allow update, delete: if false;
+    }
+  }
+}

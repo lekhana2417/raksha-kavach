@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">WorkerSafety</string>
+    <string name="title_activity_main">WorkerSafety</string>
+    <string name="package_name">com.workersafety.app</string>
+    <string name="custom_url_scheme">com.workersafety.app</string>
+</resources>

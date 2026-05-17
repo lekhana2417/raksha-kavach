@@ -1,0 +1,6 @@
+{
+  "name": "Raksha-Kavach",
+  "description": "Worker Safety Auditor: Choose your task, check your mandatory gear, and visualize risk levels for on-site safety.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["AI Safety Auditing", "Risk Visualization", "Daily Safety Quizzes"]
+}
